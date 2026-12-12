@@ -130,7 +130,10 @@ export function FloatingControls() {
     THEME_PRESETS.find((p) => p.id === theme.presetId)?.name ?? 'Custom palette';
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[60] flex flex-col items-end gap-2.5">
+    <div
+      data-ui-overlay="true"
+      className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[60] flex flex-col items-end gap-2.5"
+    >
       {/* Theme Customizer Popover Panel */}
       <AnimatePresence>
         {panelOpen && (

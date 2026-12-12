@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
+import { Layers, Sparkles, Volume2, VolumeX, ArrowUpRight } from 'lucide-react';
 import {
   SKILL_GROUPS,
   KEYBOARD_KEYS,
@@ -8,14 +9,31 @@ import {
 } from '@/lib/portfolio-data';
 import { findKeyBySkillName } from '@/lib/portfolio-utils';
 import { SectionBadge } from './SectionBadge';
-import { MechanicalKeyboard } from './MechanicalKeyboard';
 
 interface SkillsSectionProps {
+  hoveredKeyId: string | null;
+  activeBoardKey: SkillKeyItem | null;
+  layerExplodeMode: boolean;
+  soundEnabled: boolean;
+  onHoverKeyId: (id: string | null) => void;
+  onToggleLayerExplode: () => void;
+  onTriggerScatterWave: () => void;
+  onToggleSound: () => void;
   onSelectKey: (key: SkillKeyItem) => void;
 }
 
-export function SkillsSection({ onSelectKey }: SkillsSectionProps) {
-  const [hoveredKeyId, setHoveredKeyId] = useState<string | null>(null);
+export function SkillsSection({
+  hoveredKeyId,
+  activeBoardKey,
+  layerExplodeMode,
+  soundEnabled,
+  onHoverKeyId,
+  onToggleLayerExplode,
+  onTriggerScatterWave,
+  onToggleSound,
+  onSelectKey,
+}: SkillsSectionProps) {
+  const displayKey = activeBoardKey ?? KEYBOARD_KEYS[0];
 
   return (
     <section
@@ -33,8 +51,8 @@ export function SkillsSection({ onSelectKey }: SkillsSectionProps) {
           style={{ color: 'var(--body-dark)' }}
         >
           Every tool below comes directly from my hands-on security labs, AWS
-          cloud defense practice, and shipped software projects. Click any skill
-          or press a key on the board to see how I use it.
+          cloud defense practice, and shipped software projects. Click any skill,
+          type on your keyboard, or double-click any 3D keycap to see how I use it.
         </p>
 
         {/* Asymmetric 2-Zone Layout Matching ops.siamparvez.com */}
@@ -83,9 +101,9 @@ export function SkillsSection({ onSelectKey }: SkillsSectionProps) {
                           key={skill}
                           type="button"
                           onMouseEnter={() =>
-                            setHoveredKeyId(matchedKey?.id ?? null)
+                            onHoverKeyId(matchedKey?.id ?? null)
                           }
-                          onMouseLeave={() => setHoveredKeyId(null)}
+                          onMouseLeave={() => onHoverKeyId(null)}
                           onClick={() => {
                             if (matchedKey) {
                               onSelectKey(matchedKey);
@@ -114,7 +132,7 @@ export function SkillsSection({ onSelectKey }: SkillsSectionProps) {
             })}
           </ul>
 
-          {/* Right Panel: 06 The Whole Board x60 */}
+          {/* Right Panel: 06 The Whole Board x60 — Live Three.js 3D Dock */}
           <div
             className="xl:col-span-6 border p-5 sm:p-6 flex flex-col justify-start"
             style={{
@@ -122,7 +140,7 @@ export function SkillsSection({ onSelectKey }: SkillsSectionProps) {
               backgroundColor: 'rgba(245, 245, 240, 0.025)',
             }}
           >
-            <div className="xl:sticky xl:top-24 flex flex-col gap-6">
+            <div className="xl:sticky xl:top-24 flex flex-col gap-5">
               <div>
                 <div className="flex items-baseline justify-between gap-3">
                   <div className="flex items-baseline gap-2.5">
@@ -148,16 +166,123 @@ export function SkillsSection({ onSelectKey }: SkillsSectionProps) {
                   className="mt-2 font-mono-tech text-xs uppercase tracking-[0.06em]"
                   style={{ color: 'var(--muted-dark)' }}
                 >
-                  Type on your keyboard, or click / tap any key to inspect how I use it
+                  Type on it, or double-click / double-tap a 3D key to see how I use it
                 </p>
               </div>
 
-              <MechanicalKeyboard
-                variant="skills"
-                highlightedKeyId={hoveredKeyId}
-                onInspectKey={onSelectKey}
-                enablePhysicalTyping
+              {/* Interactive Three.js 4-Layer Controls */}
+              <div
+                className="flex flex-wrap items-center gap-2 relative z-[45]"
+                data-ui-overlay="true"
+              >
+                <button
+                  type="button"
+                  onClick={onToggleLayerExplode}
+                  aria-pressed={layerExplodeMode}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 border font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer transition-colors"
+                  style={{
+                    borderColor: layerExplodeMode
+                      ? 'var(--signal)'
+                      : 'var(--border-dark)',
+                    backgroundColor: layerExplodeMode
+                      ? 'var(--signal)'
+                      : 'transparent',
+                    color: layerExplodeMode
+                      ? 'var(--on-signal)'
+                      : 'var(--fg-dark)',
+                  }}
+                >
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{layerExplodeMode ? 'Assemble layers' : 'Explode 4 layers'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onTriggerScatterWave}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 border font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer transition-colors hover:border-[var(--signal)] hover:text-[var(--signal-hi)]"
+                  style={{
+                    borderColor: 'var(--border-dark)',
+                    color: 'var(--fg-dark)',
+                  }}
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Scatter wave</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleSound}
+                  aria-pressed={soundEnabled}
+                  aria-label={soundEnabled ? 'Mute mechanical key audio' : 'Enable mechanical key audio'}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 border font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer transition-colors hover:border-[var(--signal)]"
+                  style={{
+                    borderColor: 'var(--border-dark)',
+                    color: soundEnabled ? 'var(--status)' : 'var(--muted-dark)',
+                  }}
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{soundEnabled ? 'Audio on' : 'Audio off'}</span>
+                </button>
+              </div>
+
+              {/* Dedicated Transparent Landing Stage for the Fixed 3D Three.js Keyboard */}
+              <div
+                id="kbd-slot-skills"
+                data-testid="kbd-slot-skills"
+                aria-label="Interactive 3D mechanical keyboard stage"
+                className="w-full h-[270px] sm:h-[340px] xl:h-[380px] relative"
               />
+
+              {/* Live Tactile Readout + 1-Click Key Inspector */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 border font-mono-tech text-xs relative z-[45]"
+                data-ui-overlay="true"
+                style={{
+                  borderColor: 'var(--border-dark)',
+                  backgroundColor: 'rgba(17, 17, 16, 0.72)',
+                }}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="px-1.5 py-0.5 font-bold shrink-0"
+                    style={{
+                      backgroundColor: 'var(--signal)',
+                      color: 'var(--on-signal)',
+                    }}
+                  >
+                    {displayKey.keyLabel}
+                  </span>
+                  <span
+                    className="font-semibold truncate"
+                    style={{ color: 'var(--fg-dark)' }}
+                  >
+                    {displayKey.name}
+                  </span>
+                  <span
+                    className="hidden sm:inline truncate"
+                    style={{ color: 'var(--muted-dark)' }}
+                  >
+                    · {displayKey.category}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onSelectKey(displayKey)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 border font-bold uppercase tracking-[0.06em] cursor-pointer shrink-0 transition-colors hover:bg-[var(--fg-dark)] hover:text-[var(--ink)]"
+                  style={{
+                    borderColor: 'var(--border-dark)',
+                    color: 'var(--signal-hi)',
+                  }}
+                >
+                  <span>Inspect</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

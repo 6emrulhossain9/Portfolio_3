@@ -1,12 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { Check } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, useScroll, useTransform, useReducedMotion } from 'motion/react';
 import { EXPERIENCE_TIMELINE } from '@/lib/portfolio-data';
 import { SectionBadge } from './SectionBadge';
 
 export function ExperienceSection() {
+  const listRef = useRef<HTMLOListElement | null>(null);
+  const prefersReducedMotion = Boolean(useReducedMotion());
+
+  const { scrollYProgress } = useScroll({
+    target: listRef,
+    offset: ['start 75%', 'end 65%'],
+  });
+  const spineScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
+
   return (
     <section
       id="experience"
@@ -17,7 +26,7 @@ export function ExperienceSection() {
         <SectionBadge index="[05]" label="Experience" dark />
 
         <h2 className="sx-sec-heading max-w-[20ch]">
-          Production craft & lab discipline.
+          Production craft &amp; lab discipline.
         </h2>
 
         <p
@@ -27,32 +36,39 @@ export function ExperienceSection() {
           Honest record of work, volunteering, and hands-on security practice.
         </p>
 
-        {/* Vertical Versioned Timeline Matching ops.siamparvez.com */}
-        <ol className="mt-14 relative space-y-6">
+        {/* Vertical Versioned Timeline with Scroll-Driven Signal Progress Spine */}
+        <ol ref={listRef} className="mt-14 relative space-y-6">
+          {/* Background Dashed Track (Desktop) */}
+          <span
+            aria-hidden="true"
+            className="hidden md:block absolute left-[17px] top-5 bottom-8 w-0 border-l-2 border-dashed"
+            style={{ borderColor: 'var(--border-dark)' }}
+          />
+          {/* Scroll-Linked Active Signal Progress Rail (Desktop) */}
+          <motion.span
+            aria-hidden="true"
+            className="hidden md:block absolute left-[16px] top-5 bottom-8 w-[4px] origin-top"
+            style={{
+              backgroundColor: 'var(--signal)',
+              scaleY: prefersReducedMotion ? 1 : spineScaleY,
+            }}
+          />
+
           {EXPERIENCE_TIMELINE.map((entry, idx) => (
             <motion.li
               key={entry.version}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -12 }}
+              whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{
-                duration: 0.32,
-                delay: idx * 0.06,
+                duration: 0.36,
+                delay: idx * 0.08,
                 ease: [0.2, 0.8, 0.2, 1],
               }}
               className="relative grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)] gap-4 md:gap-8 items-start"
             >
               {/* Left Node + Version + Date */}
-              <div className="relative flex md:items-start gap-4 pt-1">
-                {/* Vertical Dashed Spine (Desktop) */}
-                {idx < EXPERIENCE_TIMELINE.length - 1 && (
-                  <span
-                    aria-hidden="true"
-                    className="hidden md:block absolute left-[17px] top-10 -bottom-10 w-0 border-l-2 border-dashed"
-                    style={{ borderColor: 'var(--border-dark)' }}
-                  />
-                )}
-
+              <div className="relative flex md:items-start gap-4 pt-1 z-10">
                 <span
                   aria-hidden="true"
                   className="grid h-9 w-9 shrink-0 place-items-center border-2"
@@ -100,7 +116,7 @@ export function ExperienceSection() {
 
               {/* Right Brutalist Role Card */}
               <article
-                className="border-2 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start"
+                className="border-2 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start sx-lift"
                 style={{
                   backgroundColor: 'var(--ink-soft)',
                   borderColor: entry.isCurrent

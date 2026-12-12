@@ -11,15 +11,10 @@ import {
   Phone,
   AtSign,
 } from 'lucide-react';
-import { IDENTITY, type SkillKeyItem } from '@/lib/portfolio-data';
+import { IDENTITY } from '@/lib/portfolio-data';
 import { SectionBadge } from './SectionBadge';
-import { MechanicalKeyboard } from './MechanicalKeyboard';
 
-interface ContactFooterProps {
-  onSelectKey: (key: SkillKeyItem) => void;
-}
-
-export function ContactFooter({ onSelectKey }: ContactFooterProps) {
+export function ContactFooter() {
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = async () => {
@@ -142,7 +137,12 @@ export function ContactFooter({ onSelectKey }: ContactFooterProps) {
           </div>
 
           <div className="lg:col-span-6">
-            <MechanicalKeyboard variant="footer" onInspectKey={onSelectKey} />
+            <div
+              id="kbd-slot-footer"
+              data-testid="kbd-slot-footer"
+              aria-label="Interactive 3D keyboard showcase"
+              className="w-full h-[250px] sm:h-[315px] relative"
+            />
           </div>
         </div>
 

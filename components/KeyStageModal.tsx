@@ -5,6 +5,7 @@ import { X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { KEYBOARD_KEYS, type SkillKeyItem } from '@/lib/portfolio-data';
 import { getAdjacentKey, findKeyBySkillName } from '@/lib/portfolio-utils';
+import { Keycap3DPreview } from './Keycap3DPreview';
 
 interface KeyStageModalProps {
   selectedKey: SkillKeyItem | null;
@@ -98,20 +99,10 @@ export function KeyStageModal({
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)] gap-7 items-start">
-              {/* Enlarged Sculpted Keycap */}
+            <div className="p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-[156px_minmax(0,1fr)] gap-7 items-start">
+              {/* Interactive 3D Sculpted Keycap Showcase */}
               <div className="flex flex-col items-center gap-3">
-                <div
-                  className="grid h-32 w-32 place-items-center rounded-xl border-2 font-pixel text-4xl uppercase tracking-[0.04em]"
-                  style={{
-                    backgroundColor: 'var(--signal)',
-                    borderColor: 'var(--fg-dark)',
-                    color: 'var(--on-signal)',
-                    boxShadow: '0 8px 0 rgba(245, 245, 240, 0.2)',
-                  }}
-                >
-                  {selectedKey.shortTag}
-                </div>
+                <Keycap3DPreview skillKey={selectedKey} />
                 <span
                   className="font-mono-tech text-xs"
                   style={{ color: 'var(--muted-dark)' }}

@@ -15,23 +15,77 @@ import { RecognitionSection } from './RecognitionSection';
 import { ContactFooter } from './ContactFooter';
 import { KeyStageModal } from './KeyStageModal';
 import { FloatingControls } from './FloatingControls';
+import { PortfolioLoader } from './PortfolioLoader';
+import { KeyboardStage3D } from './KeyboardStage3D';
 
 export function PortfolioClient() {
   const [selectedKey, setSelectedKey] = useState<SkillKeyItem | null>(null);
+  const [hoveredKeyId, setHoveredKeyId] = useState<string | null>(null);
+  const [activeBoardKey, setActiveBoardKey] = useState<SkillKeyItem | null>(
+    null
+  );
+  const [sceneReady, setSceneReady] = useState<boolean>(false);
+  const [bootComplete, setBootComplete] = useState<boolean>(false);
+  const [layerExplodeMode, setLayerExplodeMode] = useState<boolean>(false);
+  const [scatterPulseSeed, setScatterPulseSeed] = useState<number>(0);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   const handleSelectKey = useCallback((key: SkillKeyItem) => {
     setSelectedKey(key);
+    setActiveBoardKey(key);
   }, []);
 
   const handleCloseModal = useCallback(() => {
     setSelectedKey(null);
   }, []);
 
+  const handleSceneReady = useCallback(() => {
+    setSceneReady(true);
+  }, []);
+
+  const handleBootComplete = useCallback(() => {
+    setBootComplete(true);
+  }, []);
+
+  const handleToggleLayerExplode = useCallback(() => {
+    setLayerExplodeMode((prev) => !prev);
+  }, []);
+
+  const handleTriggerScatterWave = useCallback(() => {
+    setScatterPulseSeed((n) => n + 1);
+  }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => !prev);
+  }, []);
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div
+      className="min-h-screen flex flex-col"
+      data-boot={bootComplete ? 'ready' : 'loading'}
+    >
+      {/* Initial Boot Loading Screen Matching ops.siamparvez.com */}
+      <PortfolioLoader
+        sceneReady={sceneReady}
+        onComplete={handleBootComplete}
+      />
+
+      {/* Persistent Full-Viewport Three.js 3D Mechanical Keyboard Stage */}
+      <KeyboardStage3D
+        bootComplete={bootComplete}
+        highlightedKeyId={hoveredKeyId}
+        layerExplodeMode={layerExplodeMode}
+        scatterPulseSeed={scatterPulseSeed}
+        soundEnabled={soundEnabled}
+        isModalOpen={selectedKey !== null}
+        onActiveKeyChange={setActiveBoardKey}
+        onInspectKey={handleSelectKey}
+        onReady={handleSceneReady}
+      />
+
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:font-mono-tech focus:text-xs focus:font-bold focus:uppercase"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[110] focus:px-4 focus:py-2 focus:font-mono-tech focus:text-xs focus:font-bold focus:uppercase"
         style={{
           backgroundColor: 'var(--ink)',
           color: 'var(--signal-hi)',
@@ -43,10 +97,24 @@ export function PortfolioClient() {
       <Header />
 
       <main id="main-content" className="flex-1">
-        <HeroSection onSelectKey={handleSelectKey} />
+        <HeroSection
+          bootComplete={bootComplete}
+          activeBoardKey={activeBoardKey}
+          onSelectKey={handleSelectKey}
+        />
         <PrincipleBanner />
         <TrackRecordSection />
-        <SkillsSection onSelectKey={handleSelectKey} />
+        <SkillsSection
+          hoveredKeyId={hoveredKeyId}
+          activeBoardKey={activeBoardKey}
+          layerExplodeMode={layerExplodeMode}
+          soundEnabled={soundEnabled}
+          onHoverKeyId={setHoveredKeyId}
+          onToggleLayerExplode={handleToggleLayerExplode}
+          onTriggerScatterWave={handleTriggerScatterWave}
+          onToggleSound={handleToggleSound}
+          onSelectKey={handleSelectKey}
+        />
         <FocusAreasSection />
         <ProjectsSection />
         <ExperienceSection />
@@ -54,7 +122,7 @@ export function PortfolioClient() {
         <RecognitionSection />
       </main>
 
-      <ContactFooter onSelectKey={handleSelectKey} />
+      <ContactFooter />
 
       <KeyStageModal
         selectedKey={selectedKey}

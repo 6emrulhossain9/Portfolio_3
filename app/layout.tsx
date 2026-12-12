@@ -44,6 +44,10 @@ export const metadata: Metadata = {
     'Dhaka Bangladesh',
   ],
   authors: [{ name: 'Md. Emrul Hossain' }],
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/apple-icon', sizes: '180x180', type: 'image/png' }],
+  },
   openGraph: {
     title: 'Md. Emrul Hossain — Cybersecurity, Cloud & Web Engineering',
     description:

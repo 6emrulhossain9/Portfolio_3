@@ -10,15 +10,20 @@ import {
   type SkillKeyItem,
 } from '@/lib/portfolio-data';
 import { formatDhakaTime } from '@/lib/portfolio-utils';
-import { MechanicalKeyboard } from './MechanicalKeyboard';
 
 interface HeroSectionProps {
+  bootComplete: boolean;
+  activeBoardKey: SkillKeyItem | null;
   onSelectKey: (key: SkillKeyItem) => void;
 }
 
 const PROGRESS_STAGES = ['RECON', 'OWASP', 'CRYPTO', 'CLOUD', 'HARDEN'] as const;
 
-export function HeroSection({ onSelectKey }: HeroSectionProps) {
+export function HeroSection({
+  bootComplete,
+  activeBoardKey,
+  onSelectKey,
+}: HeroSectionProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [visibleCount, setVisibleCount] = useState<number>(1);
   const [runSeed, setRunSeed] = useState<number>(0);
@@ -35,7 +40,7 @@ export function HeroSection({ onSelectKey }: HeroSectionProps) {
   }, []);
 
   useEffect(() => {
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion || !bootComplete) {
       return;
     }
 
@@ -54,7 +59,7 @@ export function HeroSection({ onSelectKey }: HeroSectionProps) {
     });
 
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [runSeed, prefersReducedMotion]);
+  }, [runSeed, prefersReducedMotion, bootComplete]);
 
   const handleReplay = useCallback(() => {
     setRunSeed((n) => n + 1);
@@ -334,13 +339,34 @@ export function HeroSection({ onSelectKey }: HeroSectionProps) {
               </div>
             </div>
 
-            {/* Bottom Row: Tilted Interactive Keyboard Preview + Signal Stamp */}
+            {/* Bottom Row: Three.js 3D Keyboard Landing Slot + Signal Stamp */}
             <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-6 pt-2">
-              <div className="w-full sm:max-w-[440px]">
-                <MechanicalKeyboard
-                  variant="hero"
-                  onInspectKey={onSelectKey}
+              <div className="w-full sm:max-w-[440px] flex flex-col items-center sm:items-start">
+                <div
+                  id="kbd-slot-hero"
+                  data-testid="kbd-slot-hero"
+                  aria-label="Interactive 3D mechanical skills keyboard"
+                  className="w-full h-[215px] sm:h-[245px] relative"
                 />
+                {activeBoardKey && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectKey(activeBoardKey)}
+                    className="mt-1 inline-flex items-center gap-2 px-2.5 py-1 border font-mono-tech text-[11px] uppercase tracking-[0.06em] cursor-pointer relative z-[45] transition-colors hover:bg-[var(--ink)] hover:text-[var(--fg-dark)]"
+                    data-ui-overlay="true"
+                    style={{
+                      borderColor: 'var(--ink)',
+                      backgroundColor: 'var(--surface)',
+                      color: 'var(--ink)',
+                      boxShadow: '2px 2px 0 var(--signal)',
+                    }}
+                  >
+                    <span className="font-bold" style={{ color: 'var(--signal)' }}>
+                      [{activeBoardKey.keyLabel}]
+                    </span>
+                    <span>{activeBoardKey.name}</span>
+                  </button>
+                )}
               </div>
 
               <div
