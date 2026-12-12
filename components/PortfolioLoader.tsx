@@ -13,8 +13,8 @@ const TOTAL_SEGMENTS = 24;
 
 function getBootStageLabel(percent: number): string {
   if (percent < 28) return 'LOADING DESIGN TOKENS';
-  if (percent < 62) return 'BUILDING 3D KEYBOARD MESH';
-  if (percent < 94) return 'MAPPING 60 SECURITY KEYS';
+  if (percent < 62) return 'BUILDING 75% 3D KEYBOARD MESH';
+  if (percent < 94) return 'MAPPING 84 MECHANICAL KEYS';
   return 'SYSTEM READY · ENTERING PORTFOLIO';
 }
 

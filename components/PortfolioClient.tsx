@@ -17,6 +17,7 @@ import { KeyStageModal } from './KeyStageModal';
 import { FloatingControls } from './FloatingControls';
 import { PortfolioLoader } from './PortfolioLoader';
 import { KeyboardStage3D } from './KeyboardStage3D';
+import { SmoothScrollProvider } from './SmoothScrollProvider';
 
 export function PortfolioClient() {
   const [selectedKey, setSelectedKey] = useState<SkillKeyItem | null>(null);
@@ -64,6 +65,9 @@ export function PortfolioClient() {
       className="min-h-screen flex flex-col"
       data-boot={bootComplete ? 'ready' : 'loading'}
     >
+      {/* Buttery Smooth Wheel & Anchor Scrolling via Lenis */}
+      <SmoothScrollProvider paused={selectedKey !== null} />
+
       {/* Initial Boot Loading Screen Matching ops.siamparvez.com */}
       <PortfolioLoader
         sceneReady={sceneReady}

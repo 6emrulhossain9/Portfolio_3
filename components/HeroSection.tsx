@@ -340,13 +340,13 @@ export function HeroSection({
             </div>
 
             {/* Bottom Row: Three.js 3D Keyboard Landing Slot + Signal Stamp */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-6 pt-2">
-              <div className="w-full sm:max-w-[440px] flex flex-col items-center sm:items-start">
+            <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-5 pt-2">
+              <div className="flex-1 min-w-0 w-full flex flex-col items-center sm:items-start">
                 <div
                   id="kbd-slot-hero"
                   data-testid="kbd-slot-hero"
-                  aria-label="Interactive 3D mechanical skills keyboard"
-                  className="w-full h-[215px] sm:h-[245px] relative"
+                  aria-label="Interactive 3D 75% mechanical skills keyboard"
+                  className="w-full h-[235px] sm:h-[278px] relative"
                 />
                 {activeBoardKey && (
                   <button

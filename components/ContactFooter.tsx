@@ -140,8 +140,8 @@ export function ContactFooter() {
             <div
               id="kbd-slot-footer"
               data-testid="kbd-slot-footer"
-              aria-label="Interactive 3D keyboard showcase"
-              className="w-full h-[250px] sm:h-[315px] relative"
+              aria-label="Interactive 3D 75% mechanical keyboard showcase"
+              className="w-full h-[265px] sm:h-[350px] relative"
             />
           </div>
         </div>

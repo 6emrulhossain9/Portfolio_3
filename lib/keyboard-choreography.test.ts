@@ -10,18 +10,23 @@ import {
   computeKeyboardStagePose,
 } from './keyboard-choreography';
 
-test('getKeyRestPosition centers the 5x12 board symmetrically around origin', () => {
-  const topLeft = getKeyRestPosition(0, 0);
-  const bottomRight = getKeyRestPosition(KEYBOARD_ROWS - 1, KEYBOARD_COLS - 1);
+test('getKeyRestPosition centers the 6x16u 75% board symmetrically around origin and aligns wide keys', () => {
+  const topLeft = getKeyRestPosition(0, 0, 1);
+  const bottomRight = getKeyRestPosition(KEYBOARD_ROWS - 1, KEYBOARD_COLS - 1, 1);
   assert.ok(Math.abs(topLeft.x + bottomRight.x) < 1e-6);
   assert.ok(Math.abs(topLeft.z + bottomRight.z) < 1e-6);
   assert.ok(topLeft.x < 0 && bottomRight.x > 0);
   assert.ok(topLeft.z < 0 && bottomRight.z > 0);
+
+  // 6.25u Spacebar at colOffset 3.75 spans [3.75, 10.0] -> center 6.875u (just left of 8.0u center)
+  const spacePos = getKeyRestPosition(5, 3.75, 6.25);
+  assert.ok(spacePos.x < 0 && spacePos.x > -2.0);
+  assert.equal(spacePos.z, bottomRight.z);
 });
 
 test('computeKeyScatterProfile is deterministic and elevates keys upward', () => {
-  const a = computeKeyScatterProfile(7, 0, 7);
-  const b = computeKeyScatterProfile(7, 0, 7);
+  const a = computeKeyScatterProfile(7, 0, 7, 1);
+  const b = computeKeyScatterProfile(7, 0, 7, 1);
   assert.deepEqual(a, b);
   assert.ok(a.offsetY > 2.0, 'scattered keycaps must lift above the switch plate');
   assert.ok(a.waveDelay >= 0 && a.waveDelay <= 1);

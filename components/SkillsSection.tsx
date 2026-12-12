@@ -51,14 +51,15 @@ export function SkillsSection({
           style={{ color: 'var(--body-dark)' }}
         >
           Every tool below comes directly from my hands-on security labs, AWS
-          cloud defense practice, and shipped software projects. Click any skill,
-          type on your keyboard, or double-click any 3D keycap to see how I use it.
+          cloud defense practice, and shipped software projects. Hover any 3D
+          keycap for tactile switch audio, type on your board, or single-click
+          any keycap to see how I use it.
         </p>
 
         {/* Asymmetric 2-Zone Layout Matching ops.siamparvez.com */}
         <div className="mt-12 grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
           {/* Left 5 Categorized Skill Cards */}
-          <ul className="xl:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <ul className="xl:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {SKILL_GROUPS.map((group, idx) => {
               const isFullRow = idx === SKILL_GROUPS.length - 1;
               return (
@@ -132,9 +133,9 @@ export function SkillsSection({
             })}
           </ul>
 
-          {/* Right Panel: 06 The Whole Board x60 — Live Three.js 3D Dock */}
+          {/* Right Panel: 06 The Whole Board x84 — Live Three.js 75% 3D Dock */}
           <div
-            className="xl:col-span-6 border p-5 sm:p-6 flex flex-col justify-start"
+            className="xl:col-span-7 border p-5 sm:p-6 flex flex-col justify-start"
             style={{
               borderColor: 'var(--border-dark)',
               backgroundColor: 'rgba(245, 245, 240, 0.025)',
@@ -158,7 +159,7 @@ export function SkillsSection({
                     className="font-mono-tech text-xs font-semibold"
                     style={{ color: 'var(--signal-hi)' }}
                   >
-                    ×{KEYBOARD_KEYS.length}
+                    75% · ×{KEYBOARD_KEYS.length}
                   </span>
                 </div>
 
@@ -166,7 +167,7 @@ export function SkillsSection({
                   className="mt-2 font-mono-tech text-xs uppercase tracking-[0.06em]"
                   style={{ color: 'var(--muted-dark)' }}
                 >
-                  Type on it, or double-click / double-tap a 3D key to see how I use it
+                  Hover for tactile audio, type on your board, or single-click any 3D keycap to inspect
                 </p>
               </div>
 
@@ -233,8 +234,8 @@ export function SkillsSection({
               <div
                 id="kbd-slot-skills"
                 data-testid="kbd-slot-skills"
-                aria-label="Interactive 3D mechanical keyboard stage"
-                className="w-full h-[270px] sm:h-[340px] xl:h-[380px] relative"
+                aria-label="Interactive 3D 75% mechanical keyboard stage"
+                className="w-full h-[290px] sm:h-[370px] xl:h-[430px] relative"
               />
 
               {/* Live Tactile Readout + 1-Click Key Inspector */}

@@ -31,7 +31,7 @@ export function detectSoftwareWebGL(): boolean {
 
 /**
  * Creates a standardized ACESFilmic WebGLRenderer with RoomEnvironment PBR reflections
- * and balanced 3-point warm/cool studio lighting.
+ * and balanced studio specular lighting calibrated for glossy mechanical keycaps.
  */
 export function createStudioRenderer(
   container: HTMLElement,
@@ -51,7 +51,7 @@ export function createStudioRenderer(
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.96;
+  renderer.toneMappingExposure = 1.02;
   renderer.setPixelRatio(
     isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
   );
@@ -69,34 +69,34 @@ export function createStudioRenderer(
 
   const scene = new THREE.Scene();
 
-  // Procedural studio environment map for crisp metallic & satin keycap specular reflections
+  // Procedural studio environment map for rich glossy clearcoat & CNC metallic reflections
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+  const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.035);
   scene.environment = envTarget.texture;
   pmremGenerator.dispose();
 
-  // Balanced 3-point studio lighting with warm key + cool hemisphere fill + crisp rim
-  const hemiLight = new THREE.HemisphereLight(0xdce8ff, 0x26211e, 0.7);
+  // Balanced 3-point warm/cool studio rig with crisp overhead specular catchlight
+  const hemiLight = new THREE.HemisphereLight(0xe4eeff, 0x221f1c, 0.72);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.42);
-  keyLight.position.set(10, 18, 12);
+  const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.55);
+  keyLight.position.set(11, 20, 14);
   if (!isSoftwareGl) {
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 45;
-    keyLight.shadow.camera.left = -12;
-    keyLight.shadow.camera.right = 12;
-    keyLight.shadow.camera.top = 12;
-    keyLight.shadow.camera.bottom = -12;
+    keyLight.shadow.camera.far = 48;
+    keyLight.shadow.camera.left = -14;
+    keyLight.shadow.camera.right = 14;
+    keyLight.shadow.camera.top = 14;
+    keyLight.shadow.camera.bottom = -14;
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.02;
   }
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xd8e4ff, 0.9);
-  rimLight.position.set(-12, 8, -10);
+  const rimLight = new THREE.DirectionalLight(0xdbe8ff, 1.05);
+  rimLight.position.set(-14, 10, -10);
   scene.add(rimLight);
 
   const disposeEnvironment = () => {
@@ -142,61 +142,161 @@ export function scheduleAfterSoftwareDraw(
   registerTimer(window.setTimeout(poll, 6));
 }
 
-/**
- * Synthesizes a subtle, crisp mechanical tactile key switch "thock" via Web Audio API.
- * Strictly zero external audio assets and safe when called from user gesture handlers.
- */
+// =========================================================================
+// PROCEDURAL WEB AUDIO MECHANICAL SWITCH SYNTHESIZER (ZERO EXTERNAL FILES)
+// =========================================================================
 let sharedAudioCtx: AudioContext | null = null;
+let noiseBufferCache: AudioBuffer | null = null;
 
-export function playMechanicalSwitchSound(pitchOffset = 0): void {
-  if (typeof window === 'undefined') return;
+function ensureAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
   try {
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext })
         .webkitAudioContext;
-    if (!AudioCtx) return;
-
+    if (!AudioCtx) return null;
     if (!sharedAudioCtx) {
       sharedAudioCtx = new AudioCtx();
     }
     if (sharedAudioCtx.state === 'suspended') {
       void sharedAudioCtx.resume();
     }
+    return sharedAudioCtx;
+  } catch {
+    return null;
+  }
+}
 
-    const now = sharedAudioCtx.currentTime;
+function getTransientNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) {
+    return noiseBufferCache;
+  }
+  const length = Math.floor(ctx.sampleRate * 0.035);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    const env = Math.pow(1 - i / length, 2.4);
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  noiseBufferCache = buffer;
+  return buffer;
+}
 
-    // Tactile body thock (low damped triangle)
-    const osc = sharedAudioCtx.createOscillator();
-    const gain = sharedAudioCtx.createGain();
+/**
+ * Unlocks Web Audio cleanly on first user gesture so hover tactile sounds fire seamlessly.
+ */
+export function unlockMechanicalAudio(): void {
+  ensureAudioContext();
+}
+
+/**
+ * Synthesizes a light, crisp, tactile mechanical hover tick (subtle lubricated switch bump)
+ * when gliding the cursor across individual 3D keycaps.
+ */
+export function playMechanicalHoverSound(pitchOffset = 0, isWide = false): void {
+  const ctx = ensureAudioContext();
+  if (!ctx || ctx.state !== 'running') return;
+  try {
+    const now = ctx.currentTime;
+
+    // Crisp micro-tactile leaf bump (filtered noise burst)
+    const noise = ctx.createBufferSource();
+    noise.buffer = getTransientNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(
+      (isWide ? 1650 : 2400) + (pitchOffset % 7) * 140,
+      now
+    );
+    filter.Q.setValueAtTime(2.6, now);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.0001, now);
+    nGain.gain.linearRampToValueAtTime(0.055, now + 0.002);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.024);
+
+    // Warm subtle PBT housing resonance ping
+    const osc = ctx.createOscillator();
+    const oGain = ctx.createGain();
     osc.type = 'triangle';
-    const baseFreq = 195 + (pitchOffset % 9) * 11;
-    osc.frequency.setValueAtTime(baseFreq * 1.45, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.42, now + 0.045);
+    const baseFreq = (isWide ? 240 : 380) + (pitchOffset % 11) * 18;
+    osc.frequency.setValueAtTime(baseFreq * 1.25, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + 0.022);
+
+    oGain.gain.setValueAtTime(0.0001, now);
+    oGain.gain.linearRampToValueAtTime(0.038, now + 0.002);
+    oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+
+    osc.connect(oGain);
+    oGain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.03);
+  } catch {
+    // Ignore autoplay-blocked audio errors
+  }
+}
+
+/**
+ * Synthesizes a deep, satisfying mechanical keycap bottom-out "thock" for clicks and typing,
+ * with deeper stabilized resonance for wide keys like the 6.25u Spacebar and Enter.
+ */
+export function playMechanicalSwitchSound(pitchOffset = 0, uWidth = 1): void {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const isSpacebar = uWidth >= 4;
+    const isModifier = uWidth >= 1.5 && uWidth < 4;
+
+    // 1. Deep PBT body thock
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    const baseFreq = isSpacebar
+      ? 130
+      : isModifier
+        ? 168 + (pitchOffset % 5) * 8
+        : 205 + (pitchOffset % 9) * 11;
+    osc.frequency.setValueAtTime(baseFreq * 1.5, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.4, now + 0.055);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.085, now + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    gain.gain.linearRampToValueAtTime(isSpacebar ? 0.13 : 0.095, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.068);
 
     osc.connect(gain);
-    gain.connect(sharedAudioCtx.destination);
+    gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.06);
+    osc.stop(now + 0.072);
 
-    // Crisp switch click transient
-    const clickOsc = sharedAudioCtx.createOscillator();
-    const clickGain = sharedAudioCtx.createGain();
-    clickOsc.type = 'square';
-    clickOsc.frequency.setValueAtTime(1400 + (pitchOffset % 5) * 90, now);
-    clickOsc.frequency.exponentialRampToValueAtTime(420, now + 0.012);
+    // 2. Crisp tactile stem click transient
+    const noise = ctx.createBufferSource();
+    noise.buffer = getTransientNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(
+      isSpacebar ? 1200 : 1950 + (pitchOffset % 6) * 130,
+      now
+    );
+    filter.Q.setValueAtTime(1.8, now);
 
-    clickGain.gain.setValueAtTime(0.025, now);
-    clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.015);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.0001, now);
+    nGain.gain.linearRampToValueAtTime(0.085, now + 0.002);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
 
-    clickOsc.connect(clickGain);
-    clickGain.connect(sharedAudioCtx.destination);
-    clickOsc.start(now);
-    clickOsc.stop(now + 0.018);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.03);
   } catch {
     // Ignore audio errors when autoplay is blocked
   }

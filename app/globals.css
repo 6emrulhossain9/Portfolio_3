@@ -29,17 +29,34 @@
   --f-mono: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
 
   /* Spacing & Motion */
-  --container-pad: clamp(18px, 3.6vw, 64px);
-  --container-max: 1360px;
+  --container-pad: clamp(20px, 3.6vw, 56px);
+  --container-max: 1640px;
   --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   background-color: var(--bone);
   color: var(--ink);
   overflow-x: clip;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
 }
 
 body {

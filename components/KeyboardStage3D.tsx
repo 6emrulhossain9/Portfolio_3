@@ -14,8 +14,10 @@ import {
 } from '@/lib/keyboard-choreography';
 import {
   createStudioRenderer,
+  playMechanicalHoverSound,
   playMechanicalSwitchSound,
   scheduleAfterSoftwareDraw,
+  unlockMechanicalAudio,
 } from '@/lib/three/scene-utils';
 import {
   buildMechanicalKeyboard3D,
@@ -38,8 +40,8 @@ export interface KeyboardStage3DProps {
 const _ndc = new THREE.Vector2();
 const _raycaster = new THREE.Raycaster();
 const _targetAccentColor = new THREE.Color('#ff4a1c');
-const _hoverEmissive = new THREE.Color('#2a2a2a');
-const _highlightEmissive = new THREE.Color('#5a1e0c');
+const _hoverEmissive = new THREE.Color('#2c2c2c');
+const _highlightEmissive = new THREE.Color('#6a220c');
 const _zeroEmissive = new THREE.Color('#000000');
 
 function readElementSlotRect(id: string): SlotRect | null {
@@ -155,9 +157,9 @@ export function KeyboardStage3D({
       x: 4.5,
       y: -3.2,
       scale: 0.55,
-      rotX: 0.9,
-      rotY: -0.08,
-      rotZ: -0.22,
+      rotX: 0.72,
+      rotY: -0.06,
+      rotZ: -0.14,
       scatter: 0.65,
       layerExplode: 0,
       chassisLift: 0.8,
@@ -178,8 +180,13 @@ export function KeyboardStage3D({
     let lastTime = performance.now();
     let lastRaycastTime = 0;
     let lastActiveKeyId: string | null = null;
-    let lastTapIndex = -1;
-    let lastTapTime = 0;
+    let hoverSoundCount = 0;
+    const pendingPress = {
+      idx: -1,
+      x: 0,
+      y: 0,
+      time: 0,
+    };
 
     const registerTimer = (id: number) => {
       activeTimers.add(id);
@@ -209,6 +216,10 @@ export function KeyboardStage3D({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      state.initializedPose = false;
+      if (state.opacity >= 0.01) {
+        renderer.render(scene, camera);
+      }
     };
 
     const isPointerBlockedByUi = (target: EventTarget | null): boolean => {
@@ -239,26 +250,39 @@ export function KeyboardStage3D({
       }
       state.hoveredIndex = idx;
       if (idx >= 0) {
-        rig.keys[idx].isHovered = true;
+        const node = rig.keys[idx];
+        node.isHovered = true;
+        if (!node.isPressed) {
+          node.pressVelocity = -1.65;
+        }
         document.body.style.cursor = 'pointer';
-        const item = rig.keys[idx].keyItem;
+        const item = node.keyItem;
+        host.dataset.hoveredKey = item.id;
+
+        if (propsRef.current.soundEnabled) {
+          playMechanicalHoverSound(idx, item.uWidth >= 1.5);
+          hoverSoundCount += 1;
+          host.dataset.hoverSoundCount = String(hoverSoundCount);
+        }
+
         if (lastActiveKeyId !== item.id) {
           lastActiveKeyId = item.id;
           propsRef.current.onActiveKeyChange(item);
         }
       } else {
         document.body.style.cursor = '';
+        delete host.dataset.hoveredKey;
       }
     };
 
-    const triggerKeyPress = (idx: number, holdMs = 150) => {
+    const triggerKeyPress = (idx: number, holdMs = 155) => {
       const node = rig.keys[idx];
       if (!node) return;
       node.isPressed = true;
-      node.pressVelocity = -4.2;
+      node.pressVelocity = -4.4;
 
       if (propsRef.current.soundEnabled) {
-        playMechanicalSwitchSound(idx);
+        playMechanicalSwitchSound(idx, node.keyItem.uWidth);
       }
       if (lastActiveKeyId !== node.keyItem.id) {
         lastActiveKeyId = node.keyItem.id;
@@ -275,8 +299,8 @@ export function KeyboardStage3D({
     const onPointerMove = (e: PointerEvent) => {
       const vw = Math.max(1, window.innerWidth);
       const vh = Math.max(1, window.innerHeight);
-      state.targetPointerTiltY = ((e.clientX / vw) * 2 - 1) * 0.09;
-      state.targetPointerTiltX = ((e.clientY / vh) * 2 - 1) * 0.06;
+      state.targetPointerTiltY = ((e.clientX / vw) * 2 - 1) * 0.085;
+      state.targetPointerTiltX = ((e.clientY / vh) * 2 - 1) * 0.055;
 
       if (!state.interactive || propsRef.current.isModalOpen) {
         if (state.hoveredIndex !== -1) setHoveredKeyIndex(-1);
@@ -284,7 +308,7 @@ export function KeyboardStage3D({
       }
 
       const now = performance.now();
-      if (now - lastRaycastTime < 28) return;
+      if (now - lastRaycastTime < 22) return;
       lastRaycastTime = now;
 
       if (isPointerBlockedByUi(e.target)) {
@@ -296,26 +320,46 @@ export function KeyboardStage3D({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      unlockMechanicalAudio();
+      if (e.button !== 0) return;
       if (!state.interactive || propsRef.current.isModalOpen) return;
       if (isPointerBlockedByUi(e.target)) return;
 
       const hitIdx = raycastAtClientPoint(e.clientX, e.clientY);
+      if (hitIdx < 0) {
+        pendingPress.idx = -1;
+        return;
+      }
+
+      triggerKeyPress(hitIdx, 165);
+      pendingPress.idx = hitIdx;
+      pendingPress.x = e.clientX;
+      pendingPress.y = e.clientY;
+      pendingPress.time = performance.now();
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const hitIdx = pendingPress.idx;
       if (hitIdx < 0) return;
+      const dx = e.clientX - pendingPress.x;
+      const dy = e.clientY - pendingPress.y;
+      const elapsedMs = performance.now() - pendingPress.time;
+      pendingPress.idx = -1;
 
-      triggerKeyPress(hitIdx, 170);
+      if (!state.interactive || propsRef.current.isModalOpen) return;
+      if (isPointerBlockedByUi(e.target)) return;
 
-      // Double-click or double-tap opens the full 3D KeyStage inspection modal
-      const now = performance.now();
-      if (lastTapIndex === hitIdx && now - lastTapTime < 380) {
-        lastTapIndex = -1;
-        propsRef.current.onInspectKey(rig.keys[hitIdx].keyItem);
-      } else {
-        lastTapIndex = hitIdx;
-        lastTapTime = now;
+      // Single-click / single-tap opens the full 3D KeyStage inspection window immediately
+      if (Math.hypot(dx, dy) <= 12 && elapsedMs <= 650) {
+        const node = rig.keys[hitIdx];
+        if (node) {
+          propsRef.current.onInspectKey(node.keyItem);
+        }
       }
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      unlockMechanicalAudio();
       if (propsRef.current.isModalOpen) return;
       if (
         e.target instanceof HTMLInputElement ||
@@ -332,7 +376,7 @@ export function KeyboardStage3D({
         node.isPressed = true;
         node.pressVelocity = -4.6;
         if (propsRef.current.soundEnabled) {
-          playMechanicalSwitchSound(idx);
+          playMechanicalSwitchSound(idx, node.keyItem.uWidth);
         }
         if (lastActiveKeyId !== matched.id) {
           lastActiveKeyId = matched.id;
@@ -362,6 +406,7 @@ export function KeyboardStage3D({
     window.addEventListener('resize', handleResize);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
@@ -572,6 +617,7 @@ export function KeyboardStage3D({
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       document.body.style.cursor = '';

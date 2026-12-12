@@ -3,32 +3,110 @@ import type { KeyColorTone, SkillKeyItem } from '@/lib/portfolio-data';
 import {
   CHASSIS_DEPTH,
   CHASSIS_WIDTH,
+  KEY_PITCH,
   computeKeyScatterProfile,
   getKeyRestPosition,
   type KeyScatterProfile,
 } from '@/lib/keyboard-choreography';
+import { drawKeycapVectorIcon } from './keycap-icons';
 
 export interface KeycapPalette {
   body: string;
   top: string;
+  gloss: string;
   fg: string;
   accent: string;
 }
 
 /**
- * Candy-matte PBT mechanical keycap palette tuned for high contrast under ACESFilmic PBR lighting,
- * inspired directly by ops.siamparvez.com's iconic colorful 60-key silhouette.
+ * Rich, jewel-bright glossy mechanical keycap palette calibrated for ACESFilmic clearcoat PBR,
+ * ensuring every single keycap pops crisply from its neighbors with unmistakable color distinction.
  */
 export const KEYCAP_PALETTES: Record<KeyColorTone, KeycapPalette> = {
-  signal: { body: '#e64217', top: '#ff5224', fg: '#fff9f5', accent: '#111110' },
-  status: { body: '#279933', top: '#33b842', fg: '#f6fff7', accent: '#102914' },
-  cobalt: { body: '#2659d8', top: '#356ef5', fg: '#f5f8ff', accent: '#0e1d4a' },
-  amber: { body: '#d48b13', top: '#f0a61d', fg: '#16130e', accent: '#3d2704' },
-  violet: { body: '#6b3cd4', top: '#804ef0', fg: '#faf7ff', accent: '#23104c' },
-  teal: { body: '#12857b', top: '#18a397', fg: '#f2fffe', accent: '#08332f' },
-  crimson: { body: '#c42748', top: '#e0355a', fg: '#fff5f7', accent: '#3d0914' },
-  charcoal: { body: '#242422', top: '#30302d', fg: '#f5f5f0', accent: '#ff4a1c' },
-  paper: { body: '#deded7', top: '#f0f0e9', fg: '#111110', accent: '#ff4a1c' },
+  signal: {
+    body: '#e83e12',
+    top: '#ff5524',
+    gloss: '#ff7f54',
+    fg: '#ffffff',
+    accent: '#c22904',
+  },
+  status: {
+    body: '#1c9638',
+    top: '#26ba48',
+    gloss: '#54db72',
+    fg: '#ffffff',
+    accent: '#126324',
+  },
+  cobalt: {
+    body: '#1f54db',
+    top: '#2d68ff',
+    gloss: '#6694ff',
+    fg: '#ffffff',
+    accent: '#11338f',
+  },
+  amber: {
+    body: '#e09609',
+    top: '#ffb31a',
+    gloss: '#ffd166',
+    fg: '#12110e',
+    accent: '#b57400',
+  },
+  violet: {
+    body: '#6e36de',
+    top: '#844aff',
+    gloss: '#aa80ff',
+    fg: '#ffffff',
+    accent: '#4a1fa1',
+  },
+  teal: {
+    body: '#0d8f86',
+    top: '#12b3a7',
+    gloss: '#4cdbd0',
+    fg: '#ffffff',
+    accent: '#075e58',
+  },
+  crimson: {
+    body: '#c91e42',
+    top: '#eb2a53',
+    gloss: '#ff6685',
+    fg: '#ffffff',
+    accent: '#8a0f2a',
+  },
+  indigo: {
+    body: '#3b42c4',
+    top: '#4e57eb',
+    gloss: '#7f87ff',
+    fg: '#ffffff',
+    accent: '#232885',
+  },
+  rose: {
+    body: '#d62b70',
+    top: '#f23d85',
+    gloss: '#ff75ac',
+    fg: '#ffffff',
+    accent: '#911648',
+  },
+  lime: {
+    body: '#5ba310',
+    top: '#74c718',
+    gloss: '#a4eb4b',
+    fg: '#10140a',
+    accent: '#3e7306',
+  },
+  charcoal: {
+    body: '#1e1e1d',
+    top: '#2b2b29',
+    gloss: '#464642',
+    fg: '#f7f7f2',
+    accent: '#141413',
+  },
+  paper: {
+    body: '#dfdfd7',
+    top: '#f4f4ed',
+    gloss: '#ffffff',
+    fg: '#141412',
+    accent: '#c7c7bd',
+  },
 };
 
 /**
@@ -57,55 +135,75 @@ export function createRoundedRectShape(
 }
 
 /**
- * Builds a realistic sculpted PBT SA/DSA-inspired tapered mechanical keycap BufferGeometry
- * with bevelled upper shoulder, tapered skirt walls, and top face UVs cleanly mapped 0..1.
+ * Builds a crisp, chunky, square-profile beveled mechanical keycap BufferGeometry
+ * supporting any standard mechanical unit width (1u, 1.25u, 1.5u, 1.75u, 2u, 2.25u, 6.25u Spacebar).
  * Bottom pivot sits cleanly at y = 0 so it grounds flush on the switch stem.
  */
 export function createSculptedKeycapGeometry(
-  baseSize = 0.9,
-  topSize = 0.72,
-  height = 0.48
+  baseWidth = 0.96,
+  baseDepth = 0.96,
+  height = 0.46,
+  isSpacebar = false
 ): THREE.BufferGeometry {
-  // Start from a subdivided box so we can taper smoothly and preserve clean face groups & UVs
-  const geo = new THREE.BoxGeometry(baseSize, height, baseSize, 4, 2, 4);
+  const segX = isSpacebar ? 10 : 4;
+  const geo = new THREE.BoxGeometry(baseWidth, height, baseDepth, segX, 3, 4);
   const pos = geo.attributes.position;
 
-  const halfBase = baseSize / 2;
-  const halfTop = topSize / 2;
+  const halfW = baseWidth / 2;
+  const halfD = baseDepth / 2;
   const halfH = height / 2;
+
+  // Tight, chunky square bevel: retains ~90% of base width/depth on top so keycaps read crisp & square!
+  const inset = 0.058;
+  const topHalfW = Math.max(0.2, halfW - inset);
+  const topHalfD = Math.max(0.2, halfD - inset);
+  const cornerTightness = 0.068;
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
 
-    // Normalized height t: 0 at base, 1 at top
-    const t = (y + halfH) / height;
-    // Slight curved profile along sidewalls
-    const scale = 1 - (1 - halfTop / halfBase) * Math.pow(t, 1.15);
+    // Normalized height t: strictly clamped [0, 1] so negative float epsilon never produces NaN in Math.pow
+    const t = Math.max(0, Math.min(1, (y + halfH) / height));
 
-    let nx = x * scale;
-    let nz = z * scale;
-    let ny = y + halfH; // shift pivot to bottom-center (y = 0..height)
+    // Slight crisp chamfered skirt taper
+    const taper = Math.pow(t, 1.35);
+    const scaleX = 1 - (1 - topHalfW / halfW) * taper;
+    const scaleZ = 1 - (1 - topHalfD / halfD) * taper;
 
-    // Subtle rounded corner softening on horizontal perimeter
-    const rx = nx / (halfBase * scale || 1);
-    const rz = nz / (halfBase * scale || 1);
-    const cornerDist = Math.max(Math.abs(rx), Math.abs(rz));
-    if (cornerDist > 0.85) {
-      const radial = Math.hypot(rx, rz);
-      if (radial > 1.06) {
-        const pull = 1.06 / radial;
-        nx *= pull;
-        nz *= pull;
+    let nx = x * scaleX;
+    let nz = z * scaleZ;
+    let ny = y + halfH; // bottom-center pivot y = 0..height
+
+    // Subtle sharp square micro-bevel on outer corners (keeps unmistakable square silhouette!)
+    const curHalfW = halfW * scaleX;
+    const curHalfD = halfD * scaleZ;
+    const dxCorner = Math.max(0, Math.abs(nx) - (curHalfW - cornerTightness));
+    const dzCorner = Math.max(0, Math.abs(nz) - (curHalfD - cornerTightness));
+    if (dxCorner > 0 && dzCorner > 0) {
+      const dist = Math.hypot(dxCorner, dzCorner);
+      if (dist > cornerTightness) {
+        const pull = cornerTightness / dist;
+        nx = Math.sign(nx) * (curHalfW - cornerTightness + dxCorner * pull);
+        nz = Math.sign(nz) * (curHalfD - cornerTightness + dzCorner * pull);
       }
     }
 
-    // Subtle ergonomic concave finger dish on the top face
-    if (t > 0.95) {
-      const distFromCenter = Math.hypot(nx / halfTop, nz / halfTop);
-      const dish = Math.max(0, 1 - distFromCenter * distFromCenter) * 0.038;
-      ny -= dish;
+    // Top surface sculpt: subtle thumb crown on Spacebar, crisp subtle spherical dish on regular caps
+    if (t > 0.94) {
+      if (isSpacebar) {
+        const nzNorm = nz / (topHalfD || 1);
+        const crown = Math.max(0, 1 - nzNorm * nzNorm) * 0.036;
+        ny += crown;
+      } else {
+        const nxNorm = nx / (topHalfW || 1);
+        const nzNorm = nz / (topHalfD || 1);
+        const dish =
+          Math.max(0, 1 - (nxNorm * nxNorm * 0.65 + nzNorm * nzNorm * 0.65)) *
+          0.022;
+        ny -= dish;
+      }
     }
 
     pos.setXYZ(i, nx, ny, nz);
@@ -118,8 +216,7 @@ export function createSculptedKeycapGeometry(
 }
 
 /**
- * Generates a crisp procedural micro-matte bump/roughness texture for the CNC aluminum
- * chassis and brushed switch plate (zero external files).
+ * Generates a crisp procedural brushed anodized metal bump texture for the CNC case & steel switch plate.
  */
 export function createBrushedMetalTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -130,12 +227,11 @@ export function createBrushedMetalTexture(): THREE.CanvasTexture {
     ctx.fillStyle = '#808080';
     ctx.fillRect(0, 0, 256, 256);
     for (let y = 0; y < 256; y += 2) {
-      const shade = 112 + ((y * 37) % 32);
+      const shade = 114 + ((y * 37) % 28);
       ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
       ctx.fillRect(0, y, 256, 1);
     }
-    // Subtle PCB grid micro-traces
-    ctx.strokeStyle = 'rgba(200,200,200,0.12)';
+    ctx.strokeStyle = 'rgba(210,210,210,0.1)';
     ctx.lineWidth = 1;
     for (let x = 0; x < 256; x += 16) {
       ctx.beginPath();
@@ -147,75 +243,156 @@ export function createBrushedMetalTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 1.5);
+  tex.repeat.set(4, 1.5);
   return tex;
 }
 
 /**
- * Draws a razor-sharp procedural 256x256 PBT keycap top legend texture with
- * category-specific geometric tech emblem + bold shortTag + corner keycap sub-legend.
+ * Draws a razor-sharp, high-contrast procedural glossy keycap face texture
+ * with authentic tool/brand vector icon, crisp physical sub-legend, and distinguishable tool tag.
+ * Scales canvas aspect ratio cleanly with keycap uWidth so wide modifiers & 6.25u Spacebar never stretch!
  */
 export function createKeycapTopTexture(
   key: SkillKeyItem,
   maxAnisotropy = 4
 ): THREE.CanvasTexture {
   const palette = KEYCAP_PALETTES[key.tone];
-  const size = 256;
+  const uW = key.uWidth || 1;
+  const isSpacebar = key.iconId === 'spacebar' || uW >= 4;
+
+  const texH = isSpacebar ? 256 : 320;
+  const texW = isSpacebar
+    ? 1280
+    : Math.min(768, Math.max(320, Math.round(texH * uW)));
+
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = texW;
+  canvas.height = texH;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    // Rich matte keycap dish gradient
-    const grad = ctx.createRadialGradient(
-      size * 0.45,
-      size * 0.38,
-      14,
-      size * 0.5,
-      size * 0.5,
-      size * 0.72
-    );
-    grad.addColorStop(0, palette.top);
-    grad.addColorStop(1, palette.body);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
+    // 1. Rich glossy enamel keycap base with bright upper-left specular sheen
+    const baseGrad = ctx.createLinearGradient(0, 0, texW * 0.45, texH);
+    baseGrad.addColorStop(0, palette.gloss);
+    baseGrad.addColorStop(0.28, palette.top);
+    baseGrad.addColorStop(1, palette.body);
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, texW, texH);
 
-    // Subtle crisp inner dish border
-    ctx.strokeStyle =
-      palette.fg === '#111110' || palette.fg === '#16130e'
-        ? 'rgba(17,17,16,0.16)'
-        : 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(18, 18, size - 36, size - 36);
+    // 2. Crisp glossy specular reflection band across top shoulder
+    const sheenGrad = ctx.createLinearGradient(0, 0, 0, texH * 0.48);
+    sheenGrad.addColorStop(0, 'rgba(255,255,255,0.28)');
+    sheenGrad.addColorStop(0.55, 'rgba(255,255,255,0.06)');
+    sheenGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheenGrad;
+    ctx.fillRect(0, 0, texW, texH * 0.48);
 
-    // Top-left physical key sub-legend
-    ctx.fillStyle = palette.fg;
-    ctx.globalAlpha = 0.58;
-    ctx.font = '700 26px "JetBrains Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(key.keyLabel.slice(0, 3), 30, 26);
+    // 3. Sharp square inner bevel rim for unmistakable key-to-key separation
+    const isLightFg = palette.fg === '#ffffff' || palette.fg === '#f7f7f2';
+    ctx.strokeStyle = isLightFg
+      ? 'rgba(255,255,255,0.26)'
+      : 'rgba(17,17,16,0.2)';
+    ctx.lineWidth = isSpacebar ? 6 : 8;
+    const inset = isSpacebar ? 14 : 14;
+    ctx.strokeRect(inset, inset, texW - inset * 2, texH - inset * 2);
 
-    // Top-right mini category indicator glyph (crisp geometric pixel badge)
-    ctx.globalAlpha = 0.82;
-    drawCategoryEmblem(ctx, key.category, 204, 42, palette.fg);
+    if (isSpacebar) {
+      // Custom 6.25u Spacebar legend: crisp signal accent bars + terminal emblem + identity
+      const barY = texH * 0.5;
+      ctx.fillStyle = '#ff4a1c';
+      ctx.fillRect(88, barY - 6, 170, 12);
+      ctx.fillRect(texW - 258, barY - 6, 170, 12);
 
-    // Center bold icon / tag legend
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = palette.fg;
-    const tag = key.shortTag.toUpperCase();
-    const fontSize = tag.length <= 2 ? 90 : tag.length === 3 ? 72 : 56;
-    ctx.font = `800 ${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(tag, size / 2, size * 0.57);
+      // Centered crisp >_ terminal badge + bold engraving
+      ctx.fillStyle = '#f7f7f2';
+      ctx.font = '800 54px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('>_ EMRUL HOSSAIN · 75%', texW * 0.5, texH * 0.44);
 
-    // Bottom subtle accent bar
-    ctx.fillStyle = palette.fg;
-    ctx.globalAlpha = 0.32;
-    ctx.fillRect(size * 0.32, size - 38, size * 0.36, 7);
-    ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.62;
+      ctx.font = '700 28px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillText('CYBERSECURITY · CLOUD · WEB', texW * 0.5, texH * 0.74);
+      ctx.globalAlpha = 1;
+    } else if (uW >= 1.5) {
+      // Wide modifier keycap (Tab, Caps, Shift, Enter, Backspace): icon left + crisp label right
+      const iconR = texH * 0.25;
+      const iconCx = texW * 0.3;
+      const iconCy = texH * 0.52;
+
+      // Top-left physical legend
+      ctx.fillStyle = palette.fg;
+      ctx.globalAlpha = 0.72;
+      ctx.font = '800 30px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(key.keyLabel, 26, 22);
+      ctx.globalAlpha = 1;
+
+      // Subtle shadow behind icon for instant clarity
+      ctx.save();
+      ctx.shadowColor = isLightFg
+        ? 'rgba(0,0,0,0.38)'
+        : 'rgba(255,255,255,0.28)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      drawKeycapVectorIcon(
+        ctx,
+        key.iconId,
+        iconCx,
+        iconCy,
+        iconR,
+        palette.fg,
+        palette.body
+      );
+      ctx.restore();
+
+      // Right-aligned bold shortTag label
+      ctx.fillStyle = palette.fg;
+      ctx.font = '800 52px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(key.shortTag.toUpperCase(), texW * 0.48, texH * 0.54);
+    } else {
+      // Standard 1u & 1.25u square keycap: prominent centered REAL ICON + corner key + bottom tool tag
+      // Top-left physical key legend
+      ctx.fillStyle = palette.fg;
+      ctx.globalAlpha = 0.72;
+      ctx.font = '800 30px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(key.keyLabel.slice(0, 4), 26, 22);
+      ctx.globalAlpha = 1;
+
+      // Prominent centered real vector icon
+      ctx.save();
+      ctx.shadowColor = isLightFg
+        ? 'rgba(0,0,0,0.42)'
+        : 'rgba(255,255,255,0.25)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      drawKeycapVectorIcon(
+        ctx,
+        key.iconId,
+        texW * 0.5,
+        texH * 0.47,
+        texH * 0.255,
+        palette.fg,
+        palette.body
+      );
+      ctx.restore();
+
+      // Crisp bottom tool label so every single key is 100% distinguishable
+      ctx.fillStyle = palette.fg;
+      ctx.globalAlpha = 0.94;
+      const tag = key.shortTag.toUpperCase();
+      const tagSize = tag.length <= 3 ? 38 : tag.length === 4 ? 34 : 29;
+      ctx.font = `800 ${tagSize}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(tag, texW * 0.5, texH - 22);
+      ctx.globalAlpha = 1;
+    }
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -225,71 +402,11 @@ export function createKeycapTopTexture(
   return texture;
 }
 
-function drawCategoryEmblem(
-  ctx: CanvasRenderingContext2D,
-  category: string,
-  cx: number,
-  cy: number,
-  color: string
-) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 4;
-
-  const lower = category.toLowerCase();
-  if (lower.includes('security') || lower.includes('cyber')) {
-    // Crisp shield silhouette
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 14);
-    ctx.lineTo(cx + 12, cy - 9);
-    ctx.lineTo(cx + 10, cy + 4);
-    ctx.lineTo(cx, cy + 14);
-    ctx.lineTo(cx - 10, cy + 4);
-    ctx.lineTo(cx - 12, cy - 9);
-    ctx.closePath();
-    ctx.stroke();
-  } else if (lower.includes('cloud') || lower.includes('linux')) {
-    // Crisp terminal prompt >_
-    ctx.beginPath();
-    ctx.moveTo(cx - 12, cy - 8);
-    ctx.lineTo(cx - 3, cy);
-    ctx.lineTo(cx - 12, cy + 8);
-    ctx.moveTo(cx + 1, cy + 8);
-    ctx.lineTo(cx + 13, cy + 8);
-    ctx.stroke();
-  } else if (lower.includes('web') || lower.includes('frontend')) {
-    // Crisp code chevrons <>
-    ctx.beginPath();
-    ctx.moveTo(cx - 4, cy - 9);
-    ctx.lineTo(cx - 13, cy);
-    ctx.lineTo(cx - 4, cy + 9);
-    ctx.moveTo(cx + 4, cy - 9);
-    ctx.lineTo(cx + 13, cy);
-    ctx.lineTo(cx + 4, cy + 9);
-    ctx.stroke();
-  } else if (lower.includes('design')) {
-    // Crisp diamond prism
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 12);
-    ctx.lineTo(cx + 12, cy);
-    ctx.lineTo(cx, cy + 12);
-    ctx.lineTo(cx - 12, cy);
-    ctx.closePath();
-    ctx.stroke();
-  } else {
-    // Crisp square node
-    ctx.strokeRect(cx - 9, cy - 9, 18, 18);
-    ctx.fillRect(cx - 3, cy - 3, 6, 6);
-  }
-  ctx.restore();
-}
-
 export interface Keyboard3DKeyNode {
   keyItem: SkillKeyItem;
   mesh: THREE.Mesh;
-  sideMaterial: THREE.MeshStandardMaterial;
-  topMaterial: THREE.MeshStandardMaterial;
+  sideMaterial: THREE.MeshPhysicalMaterial;
+  topMaterial: THREE.MeshPhysicalMaterial;
   topTexture: THREE.CanvasTexture;
   restPos: THREE.Vector3;
   rowTilt: number;
@@ -314,11 +431,11 @@ export interface MechanicalKeyboard3DRig {
 }
 
 /**
- * Builds the complete composite 4-layer procedural 3D mechanical keyboard:
- * - Layer 0: Signal-orange extruded bottom accent baseplate (synced to live CSS --signal!)
- * - Layer 1: Matte-black CNC aluminum outer case with recessed keywell & status LED bar
- * - Layer 2: Brushed steel switch plate + 60 instanced tactile MX switch stems
- * - Layer 3: 60 individual sculpted PBT keycaps with crisp procedural legends & spring physics
+ * Builds the complete composite 4-layer procedural 3D 75% mechanical keyboard:
+ * - Layer 0: Signal-orange extruded bottom accent baseplate (synced live to CSS --signal)
+ * - Layer 1: Matte-black anodized CNC 75% outer case, recessed keywell, USB-C bezel & 3 status LEDs
+ * - Layer 2: Brushed steel switch plate + 84 instanced MX tactile switches + metallic stabilizer wires
+ * - Layer 3: 84 square, glossy clearcoat PBR keycaps (1u..6.25u Spacebar) with real vector icons
  */
 export function buildMechanicalKeyboard3D(
   keyboardKeys: readonly SkillKeyItem[],
@@ -342,15 +459,15 @@ export function buildMechanicalKeyboard3D(
   disposableTextures.push(brushedMap);
 
   // =========================================================================
-  // LAYER 0: Iconic Signal-Orange Bottom Accent Rim (offset proud beneath case)
+  // LAYER 0: Iconic Signal-Orange Bottom Accent Baseplate
   // =========================================================================
   const accentShape = createRoundedRectShape(
-    CHASSIS_WIDTH + 0.36,
-    CHASSIS_DEPTH + 0.36,
-    0.72
+    CHASSIS_WIDTH + 0.42,
+    CHASSIS_DEPTH + 0.42,
+    0.58
   );
   const accentGeo = new THREE.ExtrudeGeometry(accentShape, {
-    depth: 0.34,
+    depth: 0.36,
     bevelEnabled: true,
     bevelThickness: 0.08,
     bevelSize: 0.08,
@@ -362,26 +479,25 @@ export function buildMechanicalKeyboard3D(
 
   const accentBaseMaterial = new THREE.MeshStandardMaterial({
     color: new THREE.Color(signalHex),
-    roughness: 0.32,
+    roughness: 0.28,
     metalness: 0.14,
   });
   disposableMaterials.push(accentBaseMaterial);
 
   const accentMesh = new THREE.Mesh(accentGeo, accentBaseMaterial);
-  // Slight intentional neo-brutalist forward/down offset so the bright rim frames the case
-  accentMesh.position.set(0.08, -0.34, 0.18);
+  accentMesh.position.set(0.1, -0.36, 0.22);
   accentMesh.receiveShadow = true;
   accentMesh.castShadow = true;
   layerBottomAccent.add(accentMesh);
 
   // =========================================================================
-  // LAYER 1: Matte-Black CNC Aluminum Top Case + Status Bar Details
+  // LAYER 1: Matte-Black CNC 75% Aluminum Outer Case + USB-C + Status LEDs
   // =========================================================================
-  const caseShape = createRoundedRectShape(CHASSIS_WIDTH, CHASSIS_DEPTH, 0.56);
+  const caseShape = createRoundedRectShape(CHASSIS_WIDTH, CHASSIS_DEPTH, 0.44);
   const caseGeo = new THREE.ExtrudeGeometry(caseShape, {
-    depth: 0.62,
+    depth: 0.66,
     bevelEnabled: true,
-    bevelThickness: 0.11,
+    bevelThickness: 0.1,
     bevelSize: 0.1,
     bevelSegments: 3,
   });
@@ -390,72 +506,101 @@ export function buildMechanicalKeyboard3D(
   disposableGeometries.push(caseGeo);
 
   const caseMaterial = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#161615'),
-    roughness: 0.48,
-    metalness: 0.38,
+    color: new THREE.Color('#131312'),
+    roughness: 0.46,
+    metalness: 0.42,
     bumpMap: brushedMap,
     bumpScale: 0.012,
   });
   disposableMaterials.push(caseMaterial);
 
   const caseMesh = new THREE.Mesh(caseGeo, caseMaterial);
-  caseMesh.position.set(0, 0.32, 0);
+  caseMesh.position.set(0, 0.34, 0);
   caseMesh.receiveShadow = true;
   caseMesh.castShadow = true;
   layerChassisFrame.add(caseMesh);
 
-  // Recessed dark matte keywell bed inside the CNC bezel
-  const wellGeo = new THREE.BoxGeometry(CHASSIS_WIDTH - 0.62, 0.08, CHASSIS_DEPTH - 0.62);
+  // Recessed jet-black keywell so crisp gaps between square keycaps stay high-contrast
+  const wellGeo = new THREE.BoxGeometry(
+    CHASSIS_WIDTH - 0.56,
+    0.08,
+    CHASSIS_DEPTH - 0.56
+  );
   const wellMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#0c0c0b'),
-    roughness: 0.82,
-    metalness: 0.12,
+    color: new THREE.Color('#090908'),
+    roughness: 0.85,
+    metalness: 0.1,
   });
   disposableGeometries.push(wellGeo);
   disposableMaterials.push(wellMat);
   const wellMesh = new THREE.Mesh(wellGeo, wellMat);
-  wellMesh.position.set(0, 0.36, 0);
+  wellMesh.position.set(0, 0.37, 0);
   wellMesh.receiveShadow = true;
   layerChassisFrame.add(wellMesh);
 
-  // Subtle top-edge USB-C port bezel & status LED bar (accent detail)
-  const usbGeo = new THREE.BoxGeometry(0.95, 0.18, 0.18);
+  // Brushed aluminum USB-C housing on rear-left edge
+  const usbGeo = new THREE.BoxGeometry(1.05, 0.2, 0.2);
   const usbMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#7a7a76'),
-    roughness: 0.22,
-    metalness: 0.9,
+    color: new THREE.Color('#8e8e8a'),
+    roughness: 0.2,
+    metalness: 0.92,
   });
   disposableGeometries.push(usbGeo);
   disposableMaterials.push(usbMat);
   const usbMesh = new THREE.Mesh(usbGeo, usbMat);
-  usbMesh.position.set(-4.2, -0.02, -CHASSIS_DEPTH / 2 - 0.06);
+  usbMesh.position.set(-5.6, -0.02, -CHASSIS_DEPTH / 2 - 0.07);
   layerChassisFrame.add(usbMesh);
 
+  // 3 crisp top-right status indicator LEDs on front bezel lip
+  const ledGeo = new THREE.BoxGeometry(0.28, 0.06, 0.08);
+  disposableGeometries.push(ledGeo);
+  const ledColors = ['#2ead33', '#ff4a1c', '#3b82f6'];
+  ledColors.forEach((hex, idx) => {
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(hex),
+      emissive: new THREE.Color(hex),
+      emissiveIntensity: 0.9,
+      roughness: 0.2,
+      metalness: 0.1,
+    });
+    disposableMaterials.push(ledMat);
+    const led = new THREE.Mesh(ledGeo, ledMat);
+    led.position.set(
+      CHASSIS_WIDTH / 2 - 1.5 + idx * 0.44,
+      0.43,
+      -CHASSIS_DEPTH / 2 + 0.16
+    );
+    layerChassisFrame.add(led);
+  });
+
   // =========================================================================
-  // LAYER 2: Brushed Steel Switch Plate + 60 Instanced Tactile MX Switches
+  // LAYER 2: Brushed Steel Switch Plate + 84 Instanced Tactile Switches + Stabilizers
   // =========================================================================
-  const plateGeo = new THREE.BoxGeometry(CHASSIS_WIDTH - 0.72, 0.07, CHASSIS_DEPTH - 0.72);
+  const plateGeo = new THREE.BoxGeometry(
+    CHASSIS_WIDTH - 0.66,
+    0.07,
+    CHASSIS_DEPTH - 0.66
+  );
   const plateMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#2c2d30'),
-    roughness: 0.26,
-    metalness: 0.85,
+    color: new THREE.Color('#28292c'),
+    roughness: 0.25,
+    metalness: 0.86,
     bumpMap: brushedMap,
-    bumpScale: 0.018,
+    bumpScale: 0.016,
   });
   disposableGeometries.push(plateGeo);
   disposableMaterials.push(plateMat);
 
   const plateMesh = new THREE.Mesh(plateGeo, plateMat);
-  plateMesh.position.set(0, 0.42, 0);
+  plateMesh.position.set(0, 0.43, 0);
   plateMesh.receiveShadow = true;
   layerSwitchPlate.add(plateMesh);
 
-  // InstancedMesh for 60 tactile MX switch housings (revealed cleanly when layers explode!)
-  const switchHousingGeo = new THREE.BoxGeometry(0.54, 0.24, 0.54);
+  const switchHousingGeo = new THREE.BoxGeometry(0.56, 0.24, 0.56);
   const switchHousingMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#1c1c1b'),
-    roughness: 0.55,
-    metalness: 0.2,
+    color: new THREE.Color('#181817'),
+    roughness: 0.52,
+    metalness: 0.22,
   });
   disposableGeometries.push(switchHousingGeo);
   disposableMaterials.push(switchHousingMat);
@@ -463,8 +608,8 @@ export function buildMechanicalKeyboard3D(
   const switchStemsGeo = new THREE.CylinderGeometry(0.12, 0.14, 0.24, 8);
   const switchStemsMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(signalHex),
-    roughness: 0.35,
-    metalness: 0.1,
+    roughness: 0.32,
+    metalness: 0.12,
   });
   disposableGeometries.push(switchStemsGeo);
   disposableMaterials.push(switchStemsMat);
@@ -480,9 +625,21 @@ export function buildMechanicalKeyboard3D(
     keyboardKeys.length
   );
 
+  // Stabilizer steel wire material for wide keys (Spacebar, Enter, Shift, Backspace)
+  const stabWireMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#d4d4ce'),
+    roughness: 0.18,
+    metalness: 0.94,
+  });
+  disposableMaterials.push(stabWireMat);
+
   const dummy = new THREE.Object3D();
   keyboardKeys.forEach((keyItem, idx) => {
-    const pos = getKeyRestPosition(keyItem.row, keyItem.col);
+    const pos = getKeyRestPosition(
+      keyItem.row,
+      keyItem.colOffset,
+      keyItem.uWidth
+    );
     dummy.position.set(pos.x, 0.54, pos.z);
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
@@ -491,6 +648,17 @@ export function buildMechanicalKeyboard3D(
     dummy.position.set(pos.x, 0.68, pos.z);
     dummy.updateMatrix();
     switchStemInst.setMatrixAt(idx, dummy.matrix);
+
+    // Add realistic steel stabilizer bars under >= 2u keys (Spacebar, Enter, L-Shift, Backspace)
+    if (keyItem.uWidth >= 2) {
+      const barSpan = (keyItem.uWidth - 0.8) * KEY_PITCH;
+      const wireGeo = new THREE.CylinderGeometry(0.032, 0.032, barSpan, 8);
+      wireGeo.rotateZ(Math.PI / 2);
+      disposableGeometries.push(wireGeo);
+      const wireMesh = new THREE.Mesh(wireGeo, stabWireMat);
+      wireMesh.position.set(pos.x, 0.52, pos.z + 0.18);
+      layerSwitchPlate.add(wireMesh);
+    }
   });
   switchHousingInst.instanceMatrix.needsUpdate = true;
   switchStemInst.instanceMatrix.needsUpdate = true;
@@ -499,33 +667,60 @@ export function buildMechanicalKeyboard3D(
   layerSwitchPlate.add(switchHousingInst, switchStemInst);
 
   // =========================================================================
-  // LAYER 3: 60 Sculpted PBR Mechanical Keycaps
+  // LAYER 3: 84 Square, Shiny Clearcoat PBR Mechanical Keycaps (1u..6.25u)
   // =========================================================================
-  const sharedKeycapGeo = createSculptedKeycapGeometry(0.92, 0.74, 0.48);
-  disposableGeometries.push(sharedKeycapGeo);
+  const geometryByWidth = new Map<string, THREE.BufferGeometry>();
+  const getGeometryForKey = (uWidth: number, isSpacebar: boolean) => {
+    const cacheKey = `${uWidth.toFixed(2)}_${isSpacebar ? 'spc' : 'std'}`;
+    let geo = geometryByWidth.get(cacheKey);
+    if (!geo) {
+      const gap = 0.075;
+      const baseW = uWidth * KEY_PITCH - gap;
+      const baseD = KEY_PITCH - gap;
+      geo = createSculptedKeycapGeometry(
+        baseW,
+        baseD,
+        isSpacebar ? 0.45 : 0.46,
+        isSpacebar
+      );
+      geometryByWidth.set(cacheKey, geo);
+      disposableGeometries.push(geo);
+    }
+    return geo;
+  };
 
   const keys: Keyboard3DKeyNode[] = [];
   const interactableMeshes: THREE.Mesh[] = [];
 
   keyboardKeys.forEach((keyItem, index) => {
     const palette = KEYCAP_PALETTES[keyItem.tone];
+    const isSpacebar = keyItem.iconId === 'spacebar' || keyItem.uWidth >= 4;
+    const capGeo = getGeometryForKey(keyItem.uWidth, isSpacebar);
     const topTexture = createKeycapTopTexture(keyItem, maxAniso);
     disposableTextures.push(topTexture);
 
-    const sideMaterial = new THREE.MeshStandardMaterial({
+    // Glossy clearcoat PBR finish so every square keycap shines crisply under studio reflections
+    const sideMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(palette.body),
-      roughness: 0.44,
-      metalness: 0.08,
+      roughness: 0.24,
+      metalness: 0.04,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12,
+      reflectivity: 0.88,
+      envMapIntensity: 1.25,
     });
-    const topMaterial = new THREE.MeshStandardMaterial({
+    const topMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(0xffffff),
       map: topTexture,
-      roughness: 0.36,
-      metalness: 0.06,
+      roughness: 0.2,
+      metalness: 0.03,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.1,
+      reflectivity: 0.92,
+      envMapIntensity: 1.35,
     });
     disposableMaterials.push(sideMaterial, topMaterial);
 
-    // BoxGeometry material groups: [right, left, top, bottom, front, back]
     const materials = [
       sideMaterial,
       sideMaterial,
@@ -535,8 +730,12 @@ export function buildMechanicalKeyboard3D(
       sideMaterial,
     ];
 
-    const mesh = new THREE.Mesh(sharedKeycapGeo, materials);
-    const { x, z, rowTilt } = getKeyRestPosition(keyItem.row, keyItem.col);
+    const mesh = new THREE.Mesh(capGeo, materials);
+    const { x, z, rowTilt } = getKeyRestPosition(
+      keyItem.row,
+      keyItem.colOffset,
+      keyItem.uWidth
+    );
     const restPos = new THREE.Vector3(x, 0.48, z);
 
     mesh.position.copy(restPos);
@@ -557,7 +756,12 @@ export function buildMechanicalKeyboard3D(
       topTexture,
       restPos,
       rowTilt,
-      scatter: computeKeyScatterProfile(index, keyItem.row, keyItem.col),
+      scatter: computeKeyScatterProfile(
+        index,
+        keyItem.row,
+        keyItem.colOffset,
+        keyItem.uWidth
+      ),
       pressDepth: 0,
       pressVelocity: 0,
       isPressed: false,

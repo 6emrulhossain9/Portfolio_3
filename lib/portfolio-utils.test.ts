@@ -31,10 +31,23 @@ test('filterProjects returns all projects for "all" and filters accurately by ca
   assert.ok(systems.every((p) => p.filterGroup === 'systems'));
 });
 
-test('KEYBOARD_KEYS has 60 unique keys and lookup helpers resolve physical codes and skill names', () => {
-  assert.equal(KEYBOARD_KEYS.length, 60);
+test('KEYBOARD_KEYS has 84 unique 75% ANSI keys with exact 16u row widths and 6.25u Spacebar', () => {
+  assert.equal(KEYBOARD_KEYS.length, 84);
   const uniqueIds = new Set(KEYBOARD_KEYS.map((k) => k.id));
-  assert.equal(uniqueIds.size, 60);
+  assert.equal(uniqueIds.size, 84);
+
+  for (let row = 0; row < 6; row++) {
+    const rowKeys = KEYBOARD_KEYS.filter((k) => k.row === row);
+    const totalUnits = rowKeys.reduce((acc, k) => acc + k.uWidth, 0);
+    assert.ok(
+      Math.abs(totalUnits - 16) < 1e-6,
+      `Row ${row} expected 16u total width, got ${totalUnits}`
+    );
+  }
+
+  const spacebar = KEYBOARD_KEYS.find((k) => k.keyCode === 'Space');
+  assert.ok(spacebar, '75% keyboard must include a Spacebar key');
+  assert.equal(spacebar.uWidth, 6.25);
 
   const nmapKey = findKeyBySkillName(KEYBOARD_KEYS, 'Nmap');
   assert.ok(nmapKey);
